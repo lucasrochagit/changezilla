@@ -17,7 +17,7 @@ make run               # later runs: resume from data/position.json (Ctrl+C to s
 make catch-up          # read everything since the saved position up to now, then exit
 ```
 
-Without a saved position, `make run` stops with `ErrNoPosition` and a hint to use `make run-from-now`. That is on purpose (decision 10 in [docs/01-api-design.md](../../docs/01-api-design.md)): a lost position file becomes a visible error instead of a silent gap.
+Without a saved position, `make run` stops with `ErrNoPosition` and a hint to use `make run-from-now`. That is on purpose ([why](../../docs/design.md#without-a-saved-position-the-consumer-fails)): a lost position file becomes a visible error instead of a silent gap.
 
 ## Variables
 
@@ -55,4 +55,4 @@ One line per changed row (pretty-printed here):
 }
 ```
 
-[docs/03-event.md](../../docs/03-event.md) describes every field and the Go type of each column.
+[docs/events.md](../../docs/events.md) describes every field and the Go type of each column.

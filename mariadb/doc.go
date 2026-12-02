@@ -22,6 +22,6 @@
 // Delivery guarantee: at least once. After a crash, the same event may arrive
 // again; use the event's ID to discard duplicates.
 //
-// Only MariaDB is supported. The step-by-step design of the library is in the
-// docs/ folder of the repository.
+// Only MariaDB is supported. Guides and design decisions are in the docs/
+// folder of the repository.
 package mariadb

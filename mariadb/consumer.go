@@ -96,7 +96,7 @@ func (c *Consumer) run(ctx context.Context, catchUp bool) error {
 	}
 	defer cn.Close()
 
-	// go-mysql does not check binlog_row_image on MariaDB (decision 11).
+	// go-mysql does not check binlog_row_image on MariaDB (see docs/design.md).
 	rowImage, err := serverVariable(cn, "binlog_row_image")
 	if err != nil {
 		return err

@@ -50,13 +50,24 @@ func onDeleteCustomer(ctx context.Context, e mariadb.Event) error {
 }
 ```
 
-**First run.** Without a saved position, `Run` and `CatchUp` return `mariadb.ErrNoPosition` instead of starting on their own. On the first run, turn on `StartFromCurrent: true` to start from the current moment. [Decision 10](docs/01-api-design.md#10-without-a-saved-position-the-consumer-fails) explains why.
+**First run.** Without a saved position, `Run` and `CatchUp` return `mariadb.ErrNoPosition` instead of starting on their own. On the first run, turn on `StartFromCurrent: true` to start from the current moment. [Why](docs/design.md#without-a-saved-position-the-consumer-fails).
 
 **Guarantee:** at-least-once delivery, in binlog order. Use `Event.ID` to discard duplicates.
 
 **Server requirements:** MariaDB with `log_bin` on, `binlog_format=ROW` and `binlog_row_image=FULL` (checked on start). The user needs `REPLICATION SLAVE`, `BINLOG MONITOR` and `SELECT` on the captured tables.
 
 A full program using the library is in [`examples/stdout`](examples/stdout). It prints each event as a JSON line.
+
+## Documentation
+
+| Guide | What it covers |
+| --- | --- |
+| [Consuming changes](docs/consuming.md) | config, routes, `Run` and `CatchUp`, the delivery guarantee, the first run, errors and logs |
+| [Events](docs/events.md) | the `Event` fields, operations, the Go type of each column |
+| [Position stores](docs/position-stores.md) | `store.File`, `store.Memory`, writing your own store, Redis and MariaDB examples |
+| [Design decisions](docs/design.md) | why the API looks the way it does |
+
+The API reference is on [pkg.go.dev](https://pkg.go.dev/github.com/lucasrochagit/changezilla).
 
 ## Layout
 
@@ -65,28 +76,28 @@ changezilla/
 ├── mariadb/          package mariadb: Config, Event, routes (On), Consumer (Run, CatchUp)
 ├── store/            package store: Position, PositionStore, File, Memory
 │   └── storetest/    contract test any PositionStore must pass
-├── docs/             one document per build stage
+├── docs/             guides
 └── examples/         runnable example program
 ```
 
 `store` has nothing MariaDB-specific, so other databases can reuse it later.
 
-## Build stages
+## Tests
 
-| Stage | Document | Status |
-| --- | --- | --- |
-| 1 | [API design](docs/01-api-design.md) | done |
-| 2 | [Config and validation](docs/02-config.md) | done |
-| 3 | [Event and row conversion](docs/03-event.md) | done |
-| 4 | [Position: `store` package](docs/04-position.md) | done |
-| 5 | [Routes, translator and `Consumer` (`Run` and `CatchUp`)](docs/05-consumer.md) | done |
-| 6 | [Example program and end-to-end validation](docs/06-validation.md) | done |
+`go test ./...` needs no database.
 
-**Tests.** `go test ./...` needs no database. The integration test runs against a real MariaDB, behind a build tag; [stage 5](docs/05-consumer.md#integration-test) lists its variables:
+The integration test runs against a real MariaDB (with `binlog_format=ROW` and `binlog_row_image=FULL`), behind a build tag. It creates two `changezilla_it_*` tables in the schema and drops them at the end; without the user variables, it is skipped.
 
 ```bash
 go test -tags integration -run Integration -v ./mariadb/
 ```
+
+| Variable | Default | |
+| --- | --- | --- |
+| `CHANGEZILLA_TEST_CDC_USER`, `CHANGEZILLA_TEST_CDC_PASSWORD` | (required) | the consumer: `REPLICATION SLAVE`, `BINLOG MONITOR`, `SELECT` on the schema |
+| `CHANGEZILLA_TEST_ADMIN_USER`, `CHANGEZILLA_TEST_ADMIN_PASSWORD` | (required) | writes the test data: `CREATE`, `DROP`, `INSERT`, `UPDATE`, `DELETE` on the schema |
+| `CHANGEZILLA_TEST_HOST`, `CHANGEZILLA_TEST_PORT` | `127.0.0.1`, `3306` | |
+| `CHANGEZILLA_TEST_SCHEMA` | `app` | where the test tables are created |
 
 ## License
 
